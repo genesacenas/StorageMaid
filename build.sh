@@ -20,7 +20,7 @@ echo "== resources"
   --version-code "$VC" --version-name "$VN" build/res.zip
 
 echo "== compile"
-javac -source 8 -target 8 -Xlint:-options -bootclasspath "$JAR" -d build/classes \
+javac --release 8 -classpath "$JAR" -d build/classes \
   $(find src build/gen -name '*.java')
 
 echo "== dex"
