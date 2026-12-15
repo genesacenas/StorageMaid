@@ -22,8 +22,10 @@ jobs:
 
       - name: Install SDK platform and build-tools
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+          SM="$(command -v sdkmanager || ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | head -1)"
+          echo "Using $SM"
+          yes | "$SM" --licenses > /dev/null || true
+          "$SM" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Restore release keystore (if secrets exist)
         env:
@@ -38,9 +40,9 @@ jobs:
         env:
           KS_PASS: ${{ secrets.KEYSTORE_PASS }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          BUILD_TOOLS: ${{ env.ANDROID_HOME }}/build-tools/34.0.0
-          ANDROID_JAR: ${{ env.ANDROID_HOME }}/platforms/android-34/android.jar
         run: |
+          export BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"
+          export ANDROID_JAR="$ANDROID_HOME/platforms/android-34/android.jar"
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             export VERSION_NAME="${GITHUB_REF_NAME#v}"
           fi
