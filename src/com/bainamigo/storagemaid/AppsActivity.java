@@ -3,11 +3,12 @@ package com.bainamigo.storagemaid;
 import android.content.Intent;
 import android.net.Uri;
 import android.provider.Settings;
+import android.widget.Toast;
 
 import java.util.ArrayDeque;
 import java.util.List;
 
-/** Installed apps, biggest first. Tick apps to uninstall them one after another. */
+/** Installed apps, biggest first. Uninstalling needs a fingerprint approval first. */
 public class AppsActivity extends BaseListActivity {
     private static final int REQ_UNINSTALL = 100;
     private final ArrayDeque<String> queue = new ArrayDeque<>();
@@ -19,10 +20,28 @@ public class AppsActivity extends BaseListActivity {
     @Override protected Scanners.Result scan(Scanners.Progress p) { return Scanners.apps(this, p); }
 
     @Override
-    protected void onActionClicked(List<ScanItem> sel) {
-        queue.clear();
-        for (ScanItem it : sel) queue.add(it.pkg);
-        next();
+    protected void onActionClicked(final List<ScanItem> sel) {
+        if (sel.isEmpty()) {
+            Toast.makeText(this, "Nothing selected", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        StringBuilder names = new StringBuilder();
+        for (int i = 0; i < sel.size() && i < 3; i++) {
+            if (i > 0) names.append(", ");
+            names.append(sel.get(i).title);
+        }
+        if (sel.size() > 3) names.append(" and ").append(sel.size() - 3).append(" more");
+
+        Biometrics.require(this, "Approve uninstall", names.toString(), new Biometrics.Callback() {
+            @Override public void onApproved() {
+                queue.clear();
+                for (ScanItem it : sel) queue.add(it.pkg);
+                next();
+            }
+            @Override public void onDenied(String why) {
+                Toast.makeText(AppsActivity.this, "Not uninstalled: " + why, Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     private void next() {
